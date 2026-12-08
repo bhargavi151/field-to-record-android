@@ -9,8 +9,18 @@ import Card from '../components/Card';
 import ErrorState from '../components/ErrorState';
 import StatusBadge from '../components/StatusBadge';
 import { colors, spacing, font } from '../theme';
+import { saveHistoryItem } from '../storage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Note'>;
+
+const summarize = (n: ClinicalNote) =>
+  n.entry
+    .map(e =>
+      e.resource === 'MedicationAdministration'
+        ? `${e.drug} ${e.dosage.value} ${e.dosage.unit} ${e.dosage.route}`
+        : e.name,
+    )
+    .join(' + ');
 
 export default function NoteScreen({ navigation }: Props) {
   const [note, setNote] = useState<ClinicalNote | null>(null);
@@ -19,8 +29,16 @@ export default function NoteScreen({ navigation }: Props) {
   const load = useCallback(() => {
     setNote(null);
     setError(null);
-    extractNote('')
-      .then(setNote)
+        extractNote('')
+        .then(n => {
+            setNote(n);
+        saveHistoryItem({
+            id: Date.now().toString(),
+            title: summarize(n),
+            time: new Date().toLocaleString(),
+            status: USE_MOCK ? 'sample' : 'unverified',
+            });
+        })
       .catch(e => setError(e?.message ?? 'Could not reach the backend.'));
   }, []);
 

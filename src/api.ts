@@ -1,3 +1,4 @@
+import { loadHistory } from './storage';
 export type NoteEntry =
   | {
       resource: 'MedicationAdministration';
@@ -88,7 +89,8 @@ export async function extractNote(transcript: string): Promise<ClinicalNote> {
 }
 
 export async function getHistory(): Promise<HistoryItem[]> {
-  return MOCK_HISTORY;
+  const saved = await loadHistory();
+  return USE_MOCK ? [...saved, ...MOCK_HISTORY] : saved;
 }
 
 export async function generatePdf(): Promise<{ connected: boolean; message: string }> {
