@@ -1,22 +1,24 @@
 import React from 'react';
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import type { RootStackParamList } from './src/types';
+import RecordScreen from './src/screens/RecordScreen';
+import TranscriptScreen from './src/screens/TranscriptScreen';
+import NoteScreen from './src/screens/NoteScreen';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App() {
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" />
-      <View style={styles.center}>
-        <Text style={styles.title}>Field to Record</Text>
-        <Text style={styles.subtitle}>Clinical Note Generator</Text>
-      </View>
-    </SafeAreaView>
+    <SafeAreaProvider>
+      <NavigationContainer>
+        <Stack.Navigator initialRouteName="Record">
+          <Stack.Screen name="Record" component={RecordScreen} options={{ title: 'Field to Record' }} />
+          <Stack.Screen name="Transcript" component={TranscriptScreen} />
+          <Stack.Screen name="Note" component={NoteScreen} options={{ title: 'Structured Note' }} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#ffffff' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 28, fontWeight: 'bold', color: '#111111' },
-  subtitle: { fontSize: 16, color: '#555555', marginTop: 8 },
-});
