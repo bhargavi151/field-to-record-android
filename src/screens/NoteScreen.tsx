@@ -29,7 +29,7 @@ export default function NoteScreen({ navigation }: Props) {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.label}>Extracted from the recording</Text>
+        <Text style={styles.label}>Sample note (not from your recording yet)</Text>
 
         {note.entry.map((e, i) => (
           <Card key={i}>
@@ -60,6 +60,8 @@ export default function NoteScreen({ navigation }: Props) {
       </ScrollView>
 
       <View style={styles.footer}>
+        <Button title="View PDF" variant="outline" onPress={() => navigation.navigate('Pdf')} />
+        <View style={{ height: spacing.sm }} />
         <Button title="Done" onPress={() => navigation.popToTop()} />
       </View>
     </View>

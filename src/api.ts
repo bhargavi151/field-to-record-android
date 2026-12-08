@@ -35,10 +35,34 @@ export const MOCK_NOTE: ClinicalNote = {
   ],
 };
 
-export async function transcribeAudio(): Promise<string> {
+export async function transcribeAudio(_audioPath: string): Promise<string>  {
   return MOCK_TRANSCRIPT;
 }
 
 export async function extractNote(_transcript: string): Promise<ClinicalNote> {
   return MOCK_NOTE;
+}
+
+export type HistoryItem = {
+  id: string;
+  title: string;
+  time: string;
+  status: 'sample' | 'verified' | 'unverified';
+};
+
+const MOCK_HISTORY: HistoryItem[] = [
+  { id: '1', title: 'Naloxone 2 mg IN + BVM ventilation', time: '2026-10-30 21:35', status: 'sample' },
+  { id: '2', title: 'Epinephrine 0.3 mg IM', time: '2026-10-30 19:12', status: 'sample' },
+];
+
+export async function getHistory(): Promise<HistoryItem[]> {
+  return MOCK_HISTORY;
+}
+
+// Replace with a real call to Akul's PDF endpoint once the URL is known.
+export async function generatePdf(): Promise<{ connected: boolean; message: string }> {
+  return {
+    connected: false,
+    message: 'PDF service is not connected yet. This will call the backend once the endpoint is confirmed.',
+  };
 }
