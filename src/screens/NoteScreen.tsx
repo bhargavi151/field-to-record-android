@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
-import { extractNote } from '../api';
+import { extractNote, USE_MOCK } from '../api';
 import type { ClinicalNote } from '../api';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import ErrorState from '../components/ErrorState';
 import StatusBadge from '../components/StatusBadge';
 import { colors, spacing, font } from '../theme';
 
@@ -13,10 +14,29 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Note'>;
 
 export default function NoteScreen({ navigation }: Props) {
   const [note, setNote] = useState<ClinicalNote | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    setNote(null);
+    setError(null);
+    extractNote('')
+      .then(setNote)
+      .catch(e => setError(e?.message ?? 'Could not reach the backend.'));
+  }, []);
 
   useEffect(() => {
-    extractNote('').then(setNote);
-  }, []);
+    load();
+  }, [load]);
+
+  if (error) {
+    return (
+      <View style={styles.container}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <ErrorState message={error} onRetry={load} />
+        </ScrollView>
+      </View>
+    );
+  }
 
   if (!note) {
     return (
@@ -29,7 +49,9 @@ export default function NoteScreen({ navigation }: Props) {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.label}>Sample note (not from your recording yet)</Text>
+        <Text style={styles.label}>
+          {USE_MOCK ? 'Sample note (not from your recording yet)' : 'Extracted from the recording'}
+        </Text>
 
         {note.entry.map((e, i) => (
           <Card key={i}>
@@ -53,7 +75,7 @@ export default function NoteScreen({ navigation }: Props) {
         ))}
 
         <Card>
-          <StatusBadge label="Audit chain: sample" tone="warning" />
+          <StatusBadge label={USE_MOCK ? 'Audit chain: sample' : 'Audit chain'} tone="warning" />
           <Text style={styles.hashLabel}>Audit hash</Text>
           <Text style={styles.hash}>{note.auditHash}</Text>
         </Card>

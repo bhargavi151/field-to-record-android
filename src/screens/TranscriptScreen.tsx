@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View, Text, StyleSheet, Alert } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Sound from 'react-native-nitro-sound';
 import type { RootStackParamList } from '../types';
-import { transcribeAudio } from '../api';
+import { transcribeAudio, USE_MOCK } from '../api';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import ErrorState from '../components/ErrorState';
 import { colors, spacing, font } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Transcript'>;
@@ -14,14 +15,21 @@ export default function TranscriptScreen({ navigation, route }: Props) {
   const { audioPath } = route.params;
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
 
-  useEffect(() => {
-    transcribeAudio(audioPath).then(t => {
-      setText(t);
-      setLoading(false);
-    });
+  const load = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    transcribeAudio(audioPath)
+      .then(setText)
+      .catch(e => setError(e?.message ?? 'Could not reach the backend.'))
+      .finally(() => setLoading(false));
   }, [audioPath]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   useEffect(() => {
     return () => {
@@ -58,10 +66,16 @@ export default function TranscriptScreen({ navigation, route }: Props) {
           <Text style={styles.file}>{fileName}</Text>
         </Card>
 
-        <Text style={styles.label}>What was heard (sample text for now)</Text>
-        <Card>
-          <Text style={styles.body}>{loading ? 'Transcribing...' : text}</Text>
-        </Card>
+        <Text style={styles.label}>
+          {USE_MOCK ? 'What was heard (sample text for now)' : 'What was heard'}
+        </Text>
+        {error ? (
+          <ErrorState message={error} onRetry={load} />
+        ) : (
+          <Card>
+            <Text style={styles.body}>{loading ? 'Transcribing...' : text}</Text>
+          </Card>
+        )}
         <Text style={styles.note}>
           Check the text before generating the note. Fix it if anything was misheard.
         </Text>
@@ -74,7 +88,11 @@ export default function TranscriptScreen({ navigation, route }: Props) {
           onPress={togglePlay}
         />
         <View style={{ height: spacing.sm }} />
-        <Button title="Generate Note" onPress={() => navigation.navigate('Note')} disabled={loading} />
+        <Button
+          title="Generate Note"
+          onPress={() => navigation.navigate('Note')}
+          disabled={loading || !!error}
+        />
         <View style={{ height: spacing.sm }} />
         <Button title="Record again" variant="outline" onPress={() => navigation.goBack()} />
       </View>
