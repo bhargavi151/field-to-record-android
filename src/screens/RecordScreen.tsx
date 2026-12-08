@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  PermissionsAndroid,
+  Platform,
+  Alert,
+} from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Sound from 'react-native-nitro-sound';
 import type { RootStackParamList } from '../types';
 import StatusBadge from '../components/StatusBadge';
 import { colors, spacing, font } from '../theme';
@@ -13,8 +22,25 @@ const formatTime = (total: number) => {
   return `${m}:${s}`;
 };
 
+const requestMic = async () => {
+  if (Platform.OS !== 'android') {
+    return true;
+  }
+  const result = await PermissionsAndroid.request(
+    PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    {
+      title: 'Microphone permission',
+      message: 'Field to Record needs the microphone to record the dictation.',
+      buttonPositive: 'Allow',
+      buttonNegative: 'Deny',
+    },
+  );
+  return result === PermissionsAndroid.RESULTS.GRANTED;
+};
+
 export default function RecordScreen({ navigation }: Props) {
   const [recording, setRecording] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -25,14 +51,50 @@ export default function RecordScreen({ navigation }: Props) {
     return () => clearInterval(id);
   }, [recording]);
 
-  const toggle = () => {
-    if (recording) {
-      setRecording(false);
-      setSeconds(0);
-      navigation.navigate('Transcript');
-    } else {
+  const start = async () => {
+    setBusy(true);
+    try {
+      const allowed = await requestMic();
+      if (!allowed) {
+        Alert.alert('Microphone needed', 'Allow the microphone to record.');
+        return;
+      }
+      await Sound.startRecorder(undefined, {
+        AudioSamplingRate: 16000,
+        AudioChannels: 1,
+      });
       setSeconds(0);
       setRecording(true);
+    } catch (e) {
+      Alert.alert('Could not start recording', String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stop = async () => {
+    setBusy(true);
+    try {
+      const path = await Sound.stopRecorder();
+      setRecording(false);
+      setSeconds(0);
+      navigation.navigate('Transcript', { audioPath: path });
+    } catch (e) {
+      setRecording(false);
+      Alert.alert('Could not stop recording', String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = () => {
+    if (busy) {
+      return;
+    }
+    if (recording) {
+      stop();
+    } else {
+      start();
     }
   };
 
@@ -56,7 +118,7 @@ export default function RecordScreen({ navigation }: Props) {
       <View style={styles.bottom}>
         <View style={[styles.ring, recording && styles.ringActive]}>
           <TouchableOpacity
-            style={[styles.mic, recording && styles.micActive]}
+            style={[styles.mic, recording && styles.micActive, busy && styles.micBusy]}
             onPress={toggle}
             activeOpacity={0.85}>
             <Text style={styles.micText}>{recording ? 'Stop' : 'Record'}</Text>
@@ -91,5 +153,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   micActive: { backgroundColor: colors.danger },
+  micBusy: { opacity: 0.6 },
   micText: { color: '#fff', fontSize: font.title, fontWeight: '700' },
 });

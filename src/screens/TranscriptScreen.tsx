@@ -1,32 +1,93 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Button, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, StyleSheet, Alert } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Sound from 'react-native-nitro-sound';
 import type { RootStackParamList } from '../types';
 import { transcribeAudio } from '../api';
+import Button from '../components/Button';
+import Card from '../components/Card';
+import { colors, spacing, font } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Transcript'>;
 
-export default function TranscriptScreen({ navigation }: Props) {
-  const [text, setText] = useState('Loading...');
+export default function TranscriptScreen({ navigation, route }: Props) {
+  const { audioPath } = route.params;
+  const [text, setText] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    transcribeAudio().then(setText);
+    transcribeAudio(audioPath).then(t => {
+      setText(t);
+      setLoading(false);
+    });
+  }, [audioPath]);
+
+  useEffect(() => {
+    return () => {
+      Sound.stopPlayer().catch(() => {});
+      Sound.removePlayBackListener();
+      Sound.removePlaybackEndListener();
+    };
   }, []);
+
+  const togglePlay = async () => {
+    try {
+      if (playing) {
+        await Sound.stopPlayer();
+        Sound.removePlayBackListener();
+        Sound.removePlaybackEndListener();
+        setPlaying(false);
+        return;
+      }
+      Sound.addPlaybackEndListener(() => setPlaying(false));
+      await Sound.startPlayer(audioPath);
+      setPlaying(true);
+    } catch (e) {
+      Alert.alert('Playback failed', String(e));
+    }
+  };
+
+  const fileName = audioPath.split('/').pop();
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Transcript</Text>
-      <View style={styles.card}>
-        <Text style={styles.body}>{text}</Text>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.label}>Recording saved</Text>
+        <Card>
+          <Text style={styles.file}>{fileName}</Text>
+        </Card>
+
+        <Text style={styles.label}>What was heard (sample text for now)</Text>
+        <Card>
+          <Text style={styles.body}>{loading ? 'Transcribing...' : text}</Text>
+        </Card>
+        <Text style={styles.note}>
+          Check the text before generating the note. Fix it if anything was misheard.
+        </Text>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <Button
+          title={playing ? 'Stop playback' : 'Play recording'}
+          variant="outline"
+          onPress={togglePlay}
+        />
+        <View style={{ height: spacing.sm }} />
+        <Button title="Generate Note" onPress={() => navigation.navigate('Note')} disabled={loading} />
+        <View style={{ height: spacing.sm }} />
+        <Button title="Record again" variant="outline" onPress={() => navigation.goBack()} />
       </View>
-      <Button title="Generate Note" onPress={() => navigation.navigate('Note')} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: '#fff' },
-  label: { fontSize: 14, color: '#777', marginBottom: 8 },
-  card: { backgroundColor: '#f2f4f7', borderRadius: 12, padding: 16, marginBottom: 20 },
-  body: { fontSize: 18, color: '#111', lineHeight: 26 },
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.lg },
+  label: { fontSize: font.small, color: colors.textMuted, textTransform: 'uppercase', marginBottom: spacing.sm },
+  file: { fontSize: font.body, color: colors.text },
+  body: { fontSize: font.title, color: colors.text, lineHeight: 28 },
+  note: { fontSize: font.small, color: colors.textMuted },
+  footer: { padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
 });

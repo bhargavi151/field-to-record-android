@@ -1,5 +1,5 @@
 export type RootStackParamList = {
   Record: undefined;
-  Transcript: undefined;
+  Transcript: { audioPath: string };
   Note: undefined;
 };
