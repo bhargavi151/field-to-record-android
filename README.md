@@ -1,97 +1,145 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Field to Record: Android App
 
-# Getting Started
+React Native (TypeScript) Android app for the offline clinical note generator.
+The paramedic records a voice note, the app turns it into a transcript and a
+structured clinical note, and then produces a PDF handover document.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Current status
 
-## Step 1: Start Metro
+| Part | Status |
+| --- | --- |
+| Screens (Home, Record, Transcript, Note, PDF, History) | Done |
+| Real microphone recording (saved as .mp4, AAC, 16 kHz mono) | Done |
+| Playback of the recording | Done |
+| History saved on the phone | Done |
+| Error and "try again" screens | Done |
+| Speech-to-text, note extraction, PDF, audit check | **Not connected yet** (runs on sample data) |
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+The app starts in **sample mode** (`USE_MOCK = true` in `src/api.ts`), so the
+transcript, note and PDF screens show fixed example data. Only the audio
+recording is real.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Requirements
 
-```sh
-# Using npm
-npm start
+- Node.js LTS (v20 or newer)
+- JDK 17
+- Android Studio with the Android SDK, and an emulator or a real Android phone
+- `ANDROID_HOME` set to your SDK folder, and `platform-tools` added to `Path`
 
-# OR using Yarn
-yarn start
+Check them with:
+
+```bash
+node -v
+java -version
+adb --version
 ```
 
-## Step 2: Build and run your app
+## Run the app
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+```bash
+git clone https://github.com/bhargavi151/field-to-record-android.git
+cd field-to-record-android
+npm install
 ```
 
-### iOS
+Start an emulator (Android Studio > Device Manager) or plug in a phone with
+USB debugging on. Check it is detected:
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
+```bash
+adb devices
 ```
 
-Then, and every time you update your native dependencies, run:
+Then build and run (the first build takes 10 to 20 minutes):
 
-```sh
-bundle exec pod install
+```bash
+npx react-native run-android
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+If it asks about port 8081 being in use, press Enter to use 8082.
 
-```sh
-# Using npm
-npm run ios
+To start only the Metro bundler:
 
-# OR using Yarn
-yarn ios
+```bash
+npx react-native start
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+Press `r` in the Metro window to reload the app.
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+## Microphone on the emulator
 
-## Step 3: Modify your app
+In the emulator side toolbar click `...` > Microphone > turn on
+**Enable Host Microphone Access**. On a real phone, allow the microphone
+when the app asks.
 
-Now that you have successfully run the app, let's make changes!
+## Connect to the backend (when it is ready)
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+All backend calls are in one file: `src/api.ts`.
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+```ts
+export const USE_MOCK = true;                    // true = sample data, false = real backend
+export const BASE_URL = 'http://localhost:8000'; // backend address
+```
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+1. Set `USE_MOCK = false`.
+2. Set `BASE_URL` to the backend address.
+3. If the backend runs on a laptop and the phone is connected by USB:
 
-## Congratulations! :tada:
+```bash
+adb reverse tcp:8000 tcp:8000
+```
 
-You've successfully run and modified your React Native App. :partying_face:
+The app then reaches the laptop at `http://localhost:8000`.
 
-### Now what?
+Endpoints used (the two marked "placeholder" must be updated to match the
+real backend):
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+| Purpose | Endpoint |
+| --- | --- |
+| Audio to transcript | `POST /api/transcribe` (placeholder) |
+| Transcript to structured note | `POST /api/extract` (placeholder) |
+| Generate PDF | `POST /api/generate-pdf` |
+| Download PDF with audit check | `GET /api/download-pdf/{encounter_id}` |
 
-# Troubleshooting
+Android blocks plain `http://` by default, so cleartext traffic must be allowed
+in `android/app/src/main/AndroidManifest.xml` before connecting to a local
+backend (not added yet).
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+## Project structure
 
-# Learn More
+```
+App.tsx                     Navigation (screens and header)
+src/
+  api.ts                    All backend calls and the USE_MOCK switch
+  storage.ts                Saves note history on the phone
+  theme.ts                  Colors, spacing, font sizes
+  types.ts                  Navigation types
+  components/               Button, Card, StatusBadge, ErrorState
+  screens/                  Home, Record, Transcript, Note, Pdf, History
+```
 
-To learn more about React Native, take a look at the following resources:
+## Libraries
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- `@react-navigation/native`, `@react-navigation/native-stack`
+- `react-native-nitro-sound` (record and play audio)
+- `@react-native-async-storage/async-storage` (history)
+
+## Git workflow
+
+```bash
+git add .
+git commit -m "describe the change"
+git push
+```
+
+## Known limitations
+
+- The recorder saves **.mp4 (AAC)**, not WAV. Confirm that the speech model accepts it.
+- The PDF screen is not connected to the PDF service yet.
+- The History status shows "Sample" until the audit check is connected.
+
+## Troubleshooting
+
+- `adb` not recognized: check `ANDROID_HOME` and the `platform-tools` path, then open a new terminal.
+- Red screen after installing a library: run `npx react-native run-android` again.
+- App not updating: press `r` in the Metro window.
+- Port 8081 in use: close old Metro windows, or accept port 8082.
