@@ -28,6 +28,7 @@ export default function RecordScreen({ navigation }: Props) {
   const toggle = () => {
     if (recording) {
       setRecording(false);
+      setSeconds(0);
       navigation.navigate('Transcript');
     } else {
       setSeconds(0);
@@ -38,10 +39,12 @@ export default function RecordScreen({ navigation }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.top}>
-        <StatusBadge
-          label={recording ? 'Recording' : 'Ready'}
-          tone={recording ? 'danger' : 'success'}
-        />
+        <View>
+          <StatusBadge
+            label={recording ? 'Recording' : 'Ready'}
+            tone={recording ? 'danger' : 'success'}
+          />
+        </View>
         <Text style={styles.timer}>{formatTime(seconds)}</Text>
         <Text style={styles.hint}>
           {recording
