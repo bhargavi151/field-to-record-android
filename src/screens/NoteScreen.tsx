@@ -1,9 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, View, Text, StyleSheet } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../types';
 import { extractNote } from '../api';
 import type { ClinicalNote } from '../api';
+import Button from '../components/Button';
+import Card from '../components/Card';
+import StatusBadge from '../components/StatusBadge';
+import { colors, spacing, font } from '../theme';
 
-export default function NoteScreen() {
+type Props = NativeStackScreenProps<RootStackParamList, 'Note'>;
+
+export default function NoteScreen({ navigation }: Props) {
   const [note, setNote] = useState<ClinicalNote | null>(null);
 
   useEffect(() => {
@@ -13,48 +21,60 @@ export default function NoteScreen() {
   if (!note) {
     return (
       <View style={styles.center}>
-        <Text>Loading...</Text>
+        <Text style={styles.muted}>Generating note...</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.container}>
-      {note.entry.map((e, i) => (
-        <View key={i} style={styles.card}>
-          {e.resource === 'MedicationAdministration' ? (
-            <>
-              <Text style={styles.type}>Medication</Text>
-              <Text style={styles.title}>{e.drug}</Text>
-              <Text style={styles.line}>
-                Dose: {e.dosage.value} {e.dosage.unit} ({e.dosage.route})
-              </Text>
-              <Text style={styles.line}>Time: {e.effectiveTime}</Text>
-            </>
-          ) : (
-            <>
-              <Text style={styles.type}>Procedure</Text>
-              <Text style={styles.title}>{e.name}</Text>
-              <Text style={styles.line}>Time: {e.performedTime}</Text>
-            </>
-          )}
-        </View>
-      ))}
-      <View style={styles.audit}>
-        <Text style={styles.type}>Audit hash</Text>
-        <Text style={styles.hash}>{note.auditHash}</Text>
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.label}>Extracted from the recording</Text>
+
+        {note.entry.map((e, i) => (
+          <Card key={i}>
+            {e.resource === 'MedicationAdministration' ? (
+              <>
+                <StatusBadge label="Medication" tone="warning" />
+                <Text style={styles.title}>{e.drug}</Text>
+                <Text style={styles.line}>
+                  Dose: {e.dosage.value} {e.dosage.unit} ({e.dosage.route})
+                </Text>
+                <Text style={styles.muted}>Time: {e.effectiveTime}</Text>
+              </>
+            ) : (
+              <>
+                <StatusBadge label="Procedure" tone="success" />
+                <Text style={styles.title}>{e.name}</Text>
+                <Text style={styles.muted}>Time: {e.performedTime}</Text>
+              </>
+            )}
+          </Card>
+        ))}
+
+        <Card>
+          <StatusBadge label="Audit chain: sample" tone="warning" />
+          <Text style={styles.hashLabel}>Audit hash</Text>
+          <Text style={styles.hash}>{note.auditHash}</Text>
+        </Card>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <Button title="Done" onPress={() => navigation.popToTop()} />
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, backgroundColor: '#fff' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: '#f2f4f7', borderRadius: 12, padding: 16, marginBottom: 12 },
-  type: { fontSize: 12, color: '#777', textTransform: 'uppercase', marginBottom: 4 },
-  title: { fontSize: 20, fontWeight: 'bold', color: '#111', marginBottom: 6 },
-  line: { fontSize: 16, color: '#333', marginTop: 2 },
-  audit: { padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#ddd', marginBottom: 24 },
-  hash: { fontSize: 14, color: '#333' },
+  container: { flex: 1, backgroundColor: colors.background },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  content: { padding: spacing.lg },
+  label: { fontSize: font.small, color: colors.textMuted, textTransform: 'uppercase', marginBottom: spacing.sm },
+  title: { fontSize: font.title, fontWeight: '700', color: colors.text, marginTop: spacing.sm, marginBottom: spacing.xs },
+  line: { fontSize: font.body, color: colors.text, marginBottom: spacing.xs },
+  muted: { fontSize: font.body, color: colors.textMuted },
+  hashLabel: { fontSize: font.small, color: colors.textMuted, marginTop: spacing.sm },
+  hash: { fontSize: font.body, color: colors.text, marginTop: spacing.xs },
+  footer: { padding: spacing.lg, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
 });
